@@ -1,6 +1,6 @@
 {
   "name": "zy-quota",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A ring gauge above the prompt for your Claude subscription: what is left of the 5-hour and 7-day limits, the time until the 5-hour reset, and the next renewal date.",
   "author": {
     "name": "ZYAI",
@@ -16,5 +16,13 @@
     "subscription",
     "mod"
   ],
-  "types": "./types/index.d.ts"
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "renewal": {
+      "type": "string",
+      "title": "Renewal date",
+      "description": "Set it when EXP shows the wrong date: a day of the month (30) or a date (2026-12-30). Empty: worked out from the day the subscription began. /zy-quota exp 30 sets it too.",
+      "default": ""
+    }
+  }
 }

@@ -66,6 +66,31 @@ const nextRenewal = (createdIso: string, t: number): string | null => {
   return null
 }
 
+// The person's own date, for when the one worked out from the profile is not the real one:
+// a day of the month ("30", every month) or one whole date ("2026-12-30"). Anything else is no date.
+const ownRenewal = (text: string, t: number): string | null => {
+  if (t === 0) return null
+  const whole = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(text)
+  if (whole) {
+    const [y, m, day] = [Number(whole[1]), Number(whole[2]), Number(whole[3])]
+    if (m < 1 || m > 12 || day < 1 || day > new Date(y, m, 0).getDate()) return null
+    return new Date(y, m - 1, day, 12).toISOString()
+  }
+  if (!/^\d{1,2}$/.test(text)) return null
+  const day = Number(text)
+  if (day < 1 || day > 31) return null
+  const today = new Date(t)
+  // The day itself still counts: the date moves on to next month only once it is over.
+  for (let k = 0; k < 2; k++) {
+    const y = today.getFullYear() + Math.floor((today.getMonth() + k) / 12)
+    const m = (today.getMonth() + k) % 12
+    const last = new Date(y, m + 1, 0).getDate()
+    const at = new Date(y, m, Math.min(day, last), 23, 59, 59)
+    if (at.getTime() >= t) return at.toISOString()
+  }
+  return null
+}
+
 const dayText = (iso: string) => {
   const d = new Date(iso)
   return `${MONTHS[d.getMonth()]} ${d.getDate()}`
@@ -170,7 +195,7 @@ const agoText = (at: number, t: number) => {
 
 type View = { drawing: Drawing; line: string; ago: string; five?: Quota; week?: Quota }
 
-const viewOf = async ($: EngineInterface): Promise<View> => {
+const viewOf = async ($: EngineInterface, renewal: string): Promise<View> => {
   const list = await read($, limits)
   const t = await read($, now)
   const acct = await read($, account)
@@ -178,8 +203,9 @@ const viewOf = async ($: EngineInterface): Promise<View> => {
   const week = pick(list, 'seven_day')
   const fiveLeft = left(five)
   const weekLeft = left(week)
-  const renewsAt = acct.renewsAt
-  const renew = !acct.checked ? '…' : renewsAt ? dayText(renewsAt) : '--'
+  // The date set in the options comes first; the one worked out from the profile stands in without it.
+  const own = ownRenewal(renewal, t)
+  const renew = own ? dayText(own) : !acct.checked ? '…' : acct.renewsAt ? dayText(acct.renewsAt) : '--'
   // Before any reading both show --; a reading with a 7-day limit and no 5-hour one means the plan has none.
   const hasFive = five !== undefined || week === undefined
   return {
@@ -246,9 +272,15 @@ const pullRenewal = async ($: EngineInterface) => {
   await update($, account, () => ({ checked: true, renewsAt }))
 }
 
-export const register: Register = on => {
+export const register: Register = (on, options) => {
+  const renewal = String(options.renewal ?? '').trim()
+
   on('session.start', async ($, e, next) => {
-    await $.command.register({ name: COMMAND, description: 'Open the quota pane: what is left of the 5-hour and 7-day limits, when each resets, and a refresh button.' })
+    await $.command.register({
+      name: COMMAND,
+      description: 'Open the quota pane: what is left of the 5-hour and 7-day limits, when each resets, and a refresh button. "exp 30" sets the renewal date.',
+      argumentHint: '[exp <day | date | auto>]',
+    })
     const usage = await $.session.usage()
     if (usage.rateLimits.length > 0) await update($, limits, () => usage.rateLimits)
     const t = await $.clock.now()
@@ -272,13 +304,23 @@ export const register: Register = on => {
     return next(e)
   })
 
-  on('command.run', { command: COMMAND }, async $ => {
+  on('command.run', { command: COMMAND }, async ($, e) => {
+    const [word, value = ''] = e.args.trim().split(/\s+/)
+    // "exp 30", "exp 2026-12-30" set the renewal date in the options; "exp auto" clears it.
+    if (word === 'exp') {
+      const own = ownRenewal(value, await $.clock.now())
+      if (own === null && value !== 'auto') return { text: 'Give a day of the month (exp 30) or a date (exp 2026-12-30); exp auto goes back to the estimate.' }
+      const set = await $.config.set({ key: `${COMMAND}.renewal`, value: own === null ? '' : value })
+      if (set.deny !== undefined) return { text: `The renewal date could not be saved: ${set.deny}` }
+      return { text: own === null ? 'EXP is the estimate again.' : `EXP set to ${dayText(own)}.` }
+    }
+
     const opened = await $.ui.open({ id: PANE, title: 'Quota' })
     return { text: opened.isPlaced ? 'Quota pane opened.' : `The quota pane could not be shown: ${opened.reason}` }
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
-    const view = await viewOf($)
+    const view = await viewOf($, renewal)
     const ui = $.ui.resolve(e)
     const { Box, Text, Button } = ui
     const hasSvg = (e.surface === 'desktop' || e.surface === 'mobile') && 'Svg' in ui
@@ -321,7 +363,7 @@ export const register: Register = on => {
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (e.props.hasSurvey) return next(e)
 
-    const view = await viewOf($)
+    const view = await viewOf($, renewal)
     const ui = $.ui.resolve(e)
     const { Box } = ui
     // The end of the row is left to the mods beneath, such as zy-themes' theme button; with none it stays empty.
