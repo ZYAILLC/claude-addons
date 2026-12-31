@@ -2,6 +2,11 @@
 
 # claude-addons
 
+<p>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License: Apache-2.0"></a>
+  <a href="https://cc.z-y.ai/zh"><img src="https://img.shields.io/badge/made%20by-Z--Y-black" alt="Made by Z-Y"></a>
+</p>
+
 ZYAI 的 [Claude Code](https://claude.com/claude-code) 扩展，统一发布为一个插件市场。
 
 ## 已收录
@@ -63,6 +68,16 @@ claude plugin test <name>       # 运行 mod 的测试
 claude plugin validate .        # 检查市场清单
 ```
 
+## 相关资源
+
+- [多系统研发团队 Claude Code 部署与账号合规指南](https://z-y.ai/zh/articles/claude-code-team-deployment-and-kyc-guide)
+- [Z-Y 技术咨询（多系统 Claude / Claude Code 配置部署与团队培训）](https://cc.z-y.ai/zh)
+- [ZyRite（纸砚）— 面向 AI Agent 文档审阅与 MCP 批注的桌面 Markdown 编辑器](https://github.com/ZYAILLC/zyrite)
+
 ## 许可证
 
 [Apache-2.0](LICENSE)
+
+---
+
+Made by [Z-Y](https://z-y.ai/zh)

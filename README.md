@@ -2,6 +2,11 @@ English | [简体中文](README-zh.md)
 
 # claude-addons
 
+<p>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License: Apache-2.0"></a>
+  <a href="https://cc.z-y.ai"><img src="https://img.shields.io/badge/made%20by-Z--Y-black" alt="Made by Z-Y"></a>
+</p>
+
 ZYAI's extensions for [Claude Code](https://claude.com/claude-code), published as one plugin marketplace.
 
 ## Available
@@ -63,6 +68,16 @@ claude plugin test <name>       # run a mod's tests
 claude plugin validate .        # check the marketplace manifest
 ```
 
+## Related
+
+- [Claude Code Multi-OS Team Deployment Guide](https://z-y.ai/articles/claude-code-team-deployment-and-kyc-guide)
+- [Z-Y Tech Consulting (Claude & Claude Code setup and team training)](https://cc.z-y.ai)
+- [ZyRite — Desktop Markdown editor for reviewing AI agent edits over MCP](https://github.com/ZYAILLC/zyrite)
+
 ## License
 
 [Apache-2.0](LICENSE)
+
+---
+
+Made by [Z-Y](https://z-y.ai)
